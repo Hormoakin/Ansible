@@ -1,0 +1,7 @@
+#SPDX-License-Identifier: MIT-0
+---
+# defaults file for roles/backend
+
+backend_base_dir: /opt/taskapp/backend
+backend_venv_dir: "{{ backend_base_dir }}/venv"
+app_user: taskapp

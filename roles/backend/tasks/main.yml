@@ -1,0 +1,83 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for roles/backend
+
+- name: Install backend runtime
+  apt:
+    name: "{{ backend_runtime }}"
+    state: present
+
+- name: Create application base directory
+  file:
+    path: "{{ backend_base_dir }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "0755" 
+
+- name: Install Python venv package
+  become: true
+  apt:
+    name: python3.12-venv
+    state: present
+    update_cache: yes
+    
+- name: Create Python virtual environment
+  become: true
+  command: python3 -m venv {{ backend_venv_dir }}
+  args:
+    creates: "{{ backend_venv_dir }}/bin/activate"      
+
+- name: Set ownership of backend directory
+  become: true
+  file:
+    path: "{{ backend_venv_dir }}"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    recurse: yes
+
+- name: Create backend environment file
+  copy:
+    dest: "{{ backend_app_dir }}/.env"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "0640"
+    content: |
+      DATABASE_HOST={{ db_host }}
+      DATABASE_PORT={{ db_port }}
+      DATABASE_NAME={{ db_name }}
+      DATABASE_USER={{ db_user }}
+      DATABASE_PASSWORD={{ db_password }}
+      FLASK_ENV=development
+      FLASK_DEBUG=1
+
+- name: Clone or update backend repository
+  git:
+    repo: "{{ backend_repo_url }}"
+    dest: "{{ backend_app_dir }}"
+    version: "{{ backend_branch }}"
+    force: yes
+    update: yes
+    become_user: "{{ app_user }}"
+
+- name: Install backend Python requirements
+  pip:
+    requirements: "{{ backend_app_dir }}/requirements.txt"
+    virtualenv: "{{ backend_venv_dir }}"
+    virtualenv_python: python3.12-venv
+
+- name: Install backend systemd unit
+  template:
+    src: taskapp-backend.service.j2
+    dest: /etc/systemd/system/taskapp-backend.service
+    mode: "0644"
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+
+- name: Enable and start backend service
+  systemd:
+    name: taskapp-backend
+    enabled: true
+    start: started 

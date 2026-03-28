@@ -1,0 +1,20 @@
+all:
+
+  vars:
+    ansible_user: ubuntu
+    ansible_ssh_private_key_file: ~/.ssh/task-app.pem
+
+  children:
+    frontend:
+      hosts:
+        frontend-dev:
+          ansible_host: 3.239.79.227
+
+    backend:
+      hosts:
+        backend-dev:
+          ansible_host: 3.87.152.24
+          backend_base_dir: /opt/taskapp/backend
+          backend_venv_dir: /opt/taskapp/backend/venv
+          app_user: taskapp
+                        

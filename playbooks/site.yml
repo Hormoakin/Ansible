@@ -1,0 +1,30 @@
+- name: Apply base config to all hosts
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: Configure frontend servers
+  hosts: frontend
+  become: true
+  roles:
+    - frontend
+
+- name: Configure backend servers
+  hosts: backend
+  become: true
+  vars:
+    backend_base_dir: /opt/taskapp/backend
+    backend_venv_dir: /opt/taskapp/backend/venv
+    app_user: taskapp
+  pre_tasks:
+    - name: Load Terraform outputs
+      include_vars:
+        file: "{{ playbook_dir }}/../terraform_outputs.json"
+        name: terraform_outputs
+
+    - name: Set db_host from Terraform output
+      set_fact:
+        db_host: "{{ terraform_outputs.db_endpoint.value }}"
+  roles:
+    - backend
